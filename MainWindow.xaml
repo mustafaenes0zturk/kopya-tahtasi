@@ -1,0 +1,211 @@
+<Window x:Class="SmartClipboard.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="SmartClipboard" 
+        Height="500" 
+        Width="400"
+        MinHeight="300"
+        MinWidth="300"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="CanResizeWithGrip"
+        Loaded="Window_Loaded">
+
+    <!-- Main container with rounded corners, shadow, and resize grip -->
+    <Border Background="White" 
+            CornerRadius="12" 
+            BorderBrush="#CCCCCC" 
+            BorderThickness="1">
+        <Border.Effect>
+            <DropShadowEffect Color="Black" 
+                            Direction="270" 
+                            ShadowDepth="3" 
+                            BlurRadius="15" 
+                            Opacity="0.3"/>
+        </Border.Effect>
+        
+        <!-- Resize grip in bottom-right corner -->
+        <Border.Resources>
+            <Style TargetType="ResizeGrip">
+                <Setter Property="Foreground" Value="#4A90E2"/>
+                <Setter Property="Background" Value="Transparent"/>
+            </Style>
+        </Border.Resources>
+
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Header - Draggable -->
+            <Border Grid.Row="0" 
+                    Background="#4A90E2" 
+                    CornerRadius="12,12,0,0" 
+                    Padding="15,12"
+                    MouseLeftButtonDown="Header_MouseLeftButtonDown"
+                    Cursor="SizeAll">
+                <Grid>
+                    <TextBlock Text="Kopya Tahtası" 
+                             FontSize="16" 
+                             FontWeight="SemiBold" 
+                             Foreground="White"
+                             VerticalAlignment="Center"/>
+                    <Button Content="✕" 
+                          HorizontalAlignment="Right"
+                          VerticalAlignment="Center"
+                          Width="28"
+                          Height="28"
+                          FontSize="16"
+                          Background="Transparent"
+                          Foreground="White"
+                          BorderThickness="0"
+                          Cursor="Hand"
+                          Click="CloseButton_Click">
+                        <Button.Style>
+                            <Style TargetType="Button">
+                                <Setter Property="Background" Value="Transparent"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Background="{TemplateBinding Background}" 
+                                                  CornerRadius="4">
+                                                <ContentPresenter HorizontalAlignment="Center" 
+                                                                VerticalAlignment="Center"/>
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                                <Style.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="Background" Value="#3A7FC2"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                </Grid>
+            </Border>
+
+            <!-- Content area -->
+            <Grid Grid.Row="1" Margin="15">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Clipboard items list -->
+                <ScrollViewer Grid.Row="0" 
+                            VerticalScrollBarVisibility="Auto"
+                            HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl x:Name="ClipboardItemsControl">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource ClipboardItemBorder}"
+                                      MouseLeftButtonDown="ClipboardItem_Click"
+                                      Cursor="Hand">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <!-- Image preview -->
+                                        <Image Grid.Row="0" 
+                                             Grid.Column="0"
+                                             Grid.ColumnSpan="2"
+                                             Source="{Binding Image}"
+                                             MaxHeight="150"
+                                             MaxWidth="350"
+                                             Stretch="Uniform"
+                                             Margin="0,0,0,8"
+                                             HorizontalAlignment="Left">
+                                            <Image.Style>
+                                                <Style TargetType="Image">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Type}" Value="Image">
+                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Image.Style>
+                                        </Image>
+
+                                        <!-- Text/File preview -->
+                                        <TextBlock Grid.Row="1" 
+                                                 Grid.Column="0"
+                                                 Text="{Binding Preview}" 
+                                                 TextWrapping="Wrap"
+                                                 FontSize="13"
+                                                 Foreground="#333333"
+                                                 Margin="0,0,10,5"/>
+
+                                        <!-- Delete button -->
+                                        <Button Grid.Row="1" 
+                                              Grid.Column="1"
+                                              Content="🗑"
+                                              Style="{StaticResource DeleteButton}"
+                                              Width="32"
+                                              Height="32"
+                                              FontSize="14"
+                                              Click="DeleteButton_Click"
+                                              VerticalAlignment="Top"
+                                              ToolTip="Delete this item"/>
+
+                                        <!-- Timestamp -->
+                                        <TextBlock Grid.Row="2" 
+                                                 Grid.Column="0"
+                                                 Text="{Binding TimeAgo}" 
+                                                 FontSize="11"
+                                                 Foreground="#999999"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <!-- Empty state -->
+                <StackPanel Grid.Row="0"
+                          x:Name="EmptyStatePanel"
+                          VerticalAlignment="Center"
+                          HorizontalAlignment="Center"
+                          Visibility="Collapsed">
+                    <TextBlock Text="📋" 
+                             FontSize="48" 
+                             HorizontalAlignment="Center"
+                             Margin="0,0,0,10"/>
+                    <TextBlock Text="No clipboard history yet" 
+                             FontSize="16" 
+                             Foreground="#999999"
+                             HorizontalAlignment="Center"/>
+                    <TextBlock Text="Copy some text to get started!" 
+                             FontSize="12" 
+                             Foreground="#BBBBBB"
+                             HorizontalAlignment="Center"
+                             Margin="0,5,0,0"/>
+                </StackPanel>
+
+            </Grid>
+            
+            <!-- Resize grip overlay (bottom-right corner) -->
+            <ResizeGrip HorizontalAlignment="Right" 
+                       VerticalAlignment="Bottom"
+                       Margin="0,0,8,8"
+                       Width="20"
+                       Height="20"
+                       Visibility="Visible"
+                       Opacity="0.6"/>
+        </Grid>
+    </Border>
+</Window>
+
